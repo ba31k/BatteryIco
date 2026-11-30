@@ -1,6 +1,6 @@
 Package: com.bazik1337.batteryico
 Name: BatteryIco from Island
-Version: 1.1.0
+Version: 1.1.1
 Architecture: iphoneos-arm64
 Description: https://t.me/ba31k_tweaks
 Homepage: https://t.me/ba31k_tweaks
@@ -10,6 +10,6 @@ Section: Tweaks
 Depends: mobilesubstrate, preferenceloader, firmware (>= 15.0)
 Conflicts: com.bazik1337.battery14pro
 Replaces: com.bazik1337.battery14pro
-Icon: https://repo.ba31k.com/depictions/com.bazik1337.batteryico/icon.png
+Icon: https://repo.ba31k.com/depictions/com.bazik1337.batteryico/icon-2.png
 Depiction: https://repo.ba31k.com/depictions/com.bazik1337.batteryico/
 SileoDepiction: https://repo.ba31k.com/depictions/com.bazik1337.batteryico/depiction.json
