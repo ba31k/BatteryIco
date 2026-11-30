@@ -2,19 +2,34 @@
 #import <objc/runtime.h>
 #import <dlfcn.h>
 
+#define kDomain CFSTR("com.bazik1337.batteryico")
+#define kChanged CFSTR("com.bazik1337.batteryico/changed")
+
 static const CGFloat kRoundedDivisor = 3.125;
 
 @interface _UIBatteryView : UIView
 @property (nonatomic) BOOL rounded;
+@property (nonatomic) long long iconSize;
 @property (nonatomic) double chargePercent;
 @property (nonatomic) BOOL showsPercentage;
+- (void)setRounded:(BOOL)rounded iconSize:(long long)iconSize;
 - (CGSize)_batterySizeForTraitCollection:(UITraitCollection *)traits;
 - (CGRect)_bodyRectForTraitCollection:(UITraitCollection *)traits;
 - (double)_lineWidthAndInterspaceForTraitCollection:(UITraitCollection *)traits;
 @end
 
+static BOOL gEnabled = YES;
+static NSHashTable *gViews;
 static char kRoundedKey;
-static inline BOOL isRounded(id view) { return objc_getAssociatedObject(view, &kRoundedKey) != nil; }
+
+static void track(_UIBatteryView *view, BOOL rounded) {
+	if (!objc_getAssociatedObject(view, &kRoundedKey)) [gViews addObject:view];
+	objc_setAssociatedObject(view, &kRoundedKey, @(rounded), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+static inline BOOL shouldRound(_UIBatteryView *view) {
+	return gEnabled && objc_getAssociatedObject(view, &kRoundedKey) != nil;
+}
 
 static CGFloat roundToViewScale(CGFloat value, UIView *view) {
 	CGFloat scale = view.traitCollection.displayScale;
@@ -25,18 +40,18 @@ static CGFloat roundToViewScale(CGFloat value, UIView *view) {
 %group iOS15
 %hook _UIBatteryView
 - (void)applyStyleAttributes:(id)attributes {
-	if (!isRounded(self)) objc_setAssociatedObject(self, &kRoundedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+	track(self, NO);
 	%orig;
 }
 
 - (double)_outsideCornerRadiusForTraitCollection:(UITraitCollection *)traits {
-	if (!isRounded(self)) return %orig;
+	if (!shouldRound(self)) return %orig;
 	CGFloat lineWidth = [self _lineWidthAndInterspaceForTraitCollection:traits];
 	return [self _bodyRectForTraitCollection:traits].size.height / kRoundedDivisor + lineWidth / 2;
 }
 
 - (void)_fillLayerFrame:(CGRect *)outFrame cornerRadius:(double *)outRadius {
-	if (!isRounded(self) || self.showsPercentage) {
+	if (!shouldRound(self) || self.showsPercentage) {
 		%orig;
 		return;
 	}
@@ -69,12 +84,12 @@ static CGFloat roundToViewScale(CGFloat value, UIView *view) {
 %group iOS16
 %hook _UIBatteryView
 - (void)applyStyleAttributes:(id)attributes {
-	if (!isRounded(self)) objc_setAssociatedObject(self, &kRoundedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+	track(self, NO);
 	%orig;
 }
 
 - (BOOL)rounded {
-	return isRounded(self) || %orig;
+	return shouldRound(self) || %orig;
 }
 %end
 %end
@@ -82,26 +97,51 @@ static CGFloat roundToViewScale(CGFloat value, UIView *view) {
 %group iOS17
 %hook STUIStatusBarBatteryView
 - (BOOL)rounded {
-	return YES;
+	return gEnabled || %orig;
 }
 
 - (void)setRounded:(BOOL)rounded iconSize:(long long)iconSize {
-	%orig(YES, iconSize);
+	track((_UIBatteryView *)self, rounded);
+	%orig(gEnabled || rounded, iconSize);
 }
 %end
 
 %hook STUIStatusBarStaticBatteryView
 - (BOOL)rounded {
-	return YES;
+	return gEnabled || %orig;
 }
 
 - (void)setRounded:(BOOL)rounded iconSize:(long long)iconSize {
-	%orig(YES, iconSize);
+	track((_UIBatteryView *)self, rounded);
+	%orig(gEnabled || rounded, iconSize);
 }
 %end
 %end
 
+static void loadPrefs(void) {
+	CFPreferencesAppSynchronize(kDomain);
+	Boolean exists = false;
+	Boolean enabled = CFPreferencesGetAppBooleanValue(CFSTR("Enabled"), kDomain, &exists);
+	gEnabled = !exists || enabled;
+}
+
+static void prefsChanged(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef info) {
+	BOOL was = gEnabled;
+	loadPrefs();
+	if (was == gEnabled) return;
+	for (_UIBatteryView *view in gViews.allObjects) {
+		if ([view respondsToSelector:@selector(setRounded:iconSize:)]) {
+			[view setRounded:[objc_getAssociatedObject(view, &kRoundedKey) boolValue] iconSize:view.iconSize];
+		}
+		[view setNeedsLayout];
+	}
+}
+
 %ctor {
+	gViews = [NSHashTable weakObjectsHashTable];
+	loadPrefs();
+	CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL, prefsChanged, kChanged, NULL, CFNotificationSuspensionBehaviorCoalesce);
+
 	if (@available(iOS 17, *)) dlopen("/System/Library/PrivateFrameworks/SystemStatusUI.framework/SystemStatusUI", RTLD_LAZY);
 	Class statusBar = objc_getClass("STUIStatusBarBatteryView");
 	Class staticStatusBar = objc_getClass("STUIStatusBarStaticBatteryView");

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.bazik1337.batteryico/changed</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.bazik1337.batteryico</string>
+			<key>key</key>
+			<string>Enabled</string>
+			<key>label</key>
+			<string>Enabled</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Author</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>openTelegram</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>iconSymbol</key>
+			<string>person.crop.circle</string>
+			<key>label</key>
+			<string>@bazik1337</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>openChannel</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>iconSymbol</key>
+			<string>paperplane</string>
+			<key>label</key>
+			<string>Telegram channel</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>openGitHub</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>iconSymbol</key>
+			<string>chevron.left.forwardslash.chevron.right</string>
+			<key>label</key>
+			<string>GitHub</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>version</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>respring</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>iconSymbol</key>
+			<string>arrow.clockwise</string>
+			<key>label</key>
+			<string>Respring</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>BatteryIco from Island</string>
+</dict>
+</plist>

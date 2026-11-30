@@ -7,7 +7,9 @@ include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = BatteryIco
 BatteryIco_FILES = Tweak.x
-BatteryIco_CFLAGS = -fobjc-arc -Wall
+BatteryIco_CFLAGS = -fobjc-arc -Wall -fno-ptrauth-objc-class-ro
 BatteryIco_FRAMEWORKS = UIKit CoreGraphics
 
 include $(THEOS_MAKE_PATH)/tweak.mk
+SUBPROJECTS += Prefs
+include $(THEOS_MAKE_PATH)/aggregate.mk
